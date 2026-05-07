@@ -1,6 +1,6 @@
 services:
 
-  #POSTGRES
+  # POSTGRES
   postgres-container:
     image: postgres:18
     restart: unless-stopped
@@ -20,6 +20,34 @@ services:
       app-network:
         aliases:
           - postgres_host
+
+  # NODE WEB
+  nodeweb-container:
+    image: node:24
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: sh -c "npm install && node _web.js"
+    env_file:
+      - ./.env.docker
+    depends_on:
+      - postgres-container
+    networks:
+      app-network:
+        aliases:
+          - nodeweb_host
+
+  # NGINX
+  nginx-container:
+    image: nginx:latest
+    ports:
+      - "8080:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - nodeweb-container
+    networks:
+      app-network:
 
 networks:
   app-network:
